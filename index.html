@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 每日灵感卡片</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          animation: {
+            'gradient': 'gradient 8s ease infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'fadeIn': 'fadeIn 0.5s ease-out',
+            'slideUp': 'slideUp 0.4s ease-out',
+            'bounce-gentle': 'bounceGentle 0.6s ease-out',
+            'toast-in': 'toastIn 0.35s ease-out',
+            'toast-out': 'toastOut 0.35s ease-in forwards',
+            'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
+            'shake': 'shake 0.5s ease-out',
+            'shimmer': 'shimmer 1.5s ease-in-out infinite',
+          },
+          keyframes: {
+            gradient: {
+              '0%, 100%': { backgroundPosition: '0% 50%' },
+              '50%': { backgroundPosition: '100% 50%' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'scale(0.96)' },
+              '100%': { opacity: '1', transform: 'scale(1)' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(16px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            bounceGentle: {
+              '0%': { transform: 'scale(0.9)' },
+              '50%': { transform: 'scale(1.04)' },
+              '100%': { transform: 'scale(1)' },
+            },
+            toastIn: {
+              '0%': { opacity: '0', transform: 'translateY(24px) scale(0.9)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            toastOut: {
+              '0%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+              '100%': { opacity: '0', transform: 'translateY(-12px) scale(0.92)' },
+            },
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '20%': { transform: 'translateX(-6px)' },
+              '40%': { transform: 'translateX(6px)' },
+              '60%': { transform: 'translateX(-4px)' },
+              '80%': { transform: 'translateX(4px)' },
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' },
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.5' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom glassmorphism & base styles */
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .bg-dynamic {
+      background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #f5576c, #4facfe);
+      background-size: 400% 400%;
+      animation: gradient 12s ease infinite;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.08),
+        0 2px 8px rgba(0, 0, 0, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .glass-btn:active {
+      transform: scale(0.96);
+    }
+
+    .quote-text {
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .history-item {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Error banner */
+    .error-banner {
+      background: rgba(239, 68, 68, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    /* Loading shimmer on quote area */
+    .loading-shimmer {
+      background: linear-gradient(
+        90deg,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,0.15) 50%,
+        rgba(255,255,255,0) 100%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.5s ease-in-out infinite;
+    }
+
+    /* Disabled button */
+    .btn-disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* Smooth scrolling */
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Floating particles */
+    .particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: float linear infinite;
+    }
+    @keyframes float {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0.3; }
+      100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="bg-dynamic flex items-center justify-center min-h-dvh p-4 relative overflow-hidden">
+
+  <!-- Floating particles for atmosphere -->
+  <div id="particles" class="fixed inset-0 pointer-events-none z-0"></div>
+
+  <!-- Main Card -->
+  <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md relative z-10
+              transition-all duration-500 ease-out"
+       id="main-card">
+
+    <!-- Header -->
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl glass-card mb-4"
+           style="background: rgba(255,255,255,0.22);">
+        <span class="text-2xl">✨</span>
+      </div>
+      <h1 class="text-white text-xl sm:text-2xl font-bold tracking-wide">
+        AI 每日灵感
+      </h1>
+      <p class="text-white/60 text-xs sm:text-sm mt-1 font-medium">
+        遇见属于你的那一束光
+      </p>
+    </div>
+
+    <!-- Quote Display Area -->
+    <div id="quote-container" class="text-center py-6 px-2 min-h-[120px] flex flex-col items-center justify-center
+                transition-all duration-500 ease-out">
+      <div id="quote-display" class="animate-fadeIn relative">
+        <!-- Source badge -->
+        <div id="source-badge" class="absolute -top-1 right-0 text-xs font-medium px-2 py-0.5 rounded-full
+                    bg-white/15 text-white/60 border border-white/20">
+          本地精选
+        </div>
+        <p id="quote-text"
+           class="quote-text text-white text-lg sm:text-xl font-semibold leading-relaxed tracking-wide">
+          人生没有白走的路，每一步都算数。
+        </p>
+        <p id="quote-author"
+           class="text-white/70 text-sm mt-3 font-medium tracking-wide">
+          —— 佚名
+        </p>
+      </div>
+      <!-- Loading shimmer -->
+      <div id="quote-loading" class="hidden w-full py-6">
+        <div class="loading-shimmer rounded-xl h-5 w-3/4 mx-auto mb-3"></div>
+        <div class="loading-shimmer rounded-xl h-5 w-1/2 mx-auto mb-3"></div>
+        <div class="loading-shimmer rounded-xl h-4 w-1/4 mx-auto opacity-70"></div>
+      </div>
+      <!-- Error banner -->
+      <div id="error-banner" class="error-banner rounded-xl px-4 py-3 mt-2 hidden
+                  animate-shake text-center">
+        <p id="error-msg" class="text-red-200 text-xs sm:text-sm font-medium leading-relaxed"></p>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex gap-3 mt-4">
+      <button id="generate-btn"
+              class="glass-btn flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl
+                     text-white font-semibold text-sm sm:text-base
+                     transition-all duration-300 ease-out
+                     hover:bg-white/30 hover:shadow-lg
+                     active:scale-95">
+        <span id="generate-icon" class="text-lg">🔮</span>
+        <span id="generate-label">获取灵感</span>
+      </button>
+      <button id="copy-btn"
+              class="glass-btn flex items-center justify-center gap-2 py-3 px-4 rounded-2xl
+                     text-white font-semibold text-sm sm:text-base
+                     transition-all duration-300 ease-out
+                     hover:bg-white/30 hover:shadow-lg
+                     active:scale-95">
+        <span class="text-lg">📋</span>
+        <span id="copy-label">复制文本</span>
+      </button>
+    </div>
+
+    <!-- Poster Button -->
+    <div class="mt-3">
+      <button id="poster-btn"
+              class="glass-btn w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl
+                     text-white font-semibold text-sm sm:text-base
+                     transition-all duration-300 ease-out
+                     hover:bg-white/30 hover:shadow-lg
+                     active:scale-95">
+        <span id="poster-icon" class="text-lg">📸</span>
+        <span id="poster-label">生成海报下载</span>
+      </button>
+    </div>
+
+    <!-- History Section -->
+    <div class="mt-6 pt-5 border-t border-white/15">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-white/70 text-xs sm:text-sm font-semibold tracking-wide flex items-center gap-1.5">
+          <span>🕐</span>
+          <span>最近生成</span>
+        </h3>
+        <button id="clear-history-btn"
+                class="text-white/40 text-xs hover:text-white/70 transition-colors duration-200
+                       opacity-0 pointer-events-none"
+                style="transition: opacity 0.3s ease;">
+          清空记录
+        </button>
+      </div>
+
+      <div id="history-list" class="space-y-2 max-h-48 overflow-y-auto scrollbar-hide">
+        <!-- Dynamically filled by JS -->
+      </div>
+
+      <p id="history-empty" class="text-white/30 text-xs text-center py-4 font-medium">
+        还没有灵感记录，点击上方按钮试试吧
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast"
+       class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50
+              glass-card rounded-2xl px-6 py-3
+              text-white font-semibold text-sm
+              opacity-0 pointer-events-none"
+       style="background: rgba(0,0,0,0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.3);">
+    <span class="flex items-center gap-2">
+      <span>✅</span>
+      <span>已复制到剪贴板</span>
+    </span>
+  </div>
+
+  <!-- Hidden Poster Canvas (off-screen, solid background for clean screenshot) -->
+  <div id="poster-canvas" style="position:fixed;left:-9999px;top:0;z-index:-1;">
+    <div style="width:600px;background:linear-gradient(135deg,#f8f9fc 0%,#e9ecf5 100%);padding:48px 40px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;">
+      <!-- Decorative top bar -->
+      <div style="height:6px;background:linear-gradient(90deg,#667eea,#764ba2,#f093fb,#f5576c,#4facfe);border-radius:3px;margin-bottom:36px;"></div>
+      <!-- Header -->
+      <div style="text-align:center;margin-bottom:32px;">
+        <div style="display:inline-block;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:13px;font-weight:600;padding:4px 16px;border-radius:20px;letter-spacing:2px;margin-bottom:8px;">AI 每日灵感</div>
+      </div>
+      <!-- Quote -->
+      <div style="text-align:center;padding:20px 0;">
+        <p id="poster-quote" style="font-size:24px;font-weight:700;color:#2d3748;line-height:1.8;letter-spacing:1px;margin:0 0 20px 0;"></p>
+        <p id="poster-author" style="font-size:16px;color:#718096;font-weight:500;margin:0;"></p>
+      </div>
+      <!-- Divider -->
+      <div style="width:60px;height:1px;background:#cbd5e0;margin:24px auto;"></div>
+      <!-- Footer -->
+      <div style="text-align:center;">
+        <p style="font-size:12px;color:#a0aec0;margin:0;">Generated by AI Inspiration Card</p>
+        <p id="poster-date" style="font-size:12px;color:#a0aec0;margin:4px 0 0 0;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // ── API Configuration ─────────────────────────
+      const API_KEY = '在此处填入你的 DashScope Key';
+      const API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+      const API_TIMEOUT_MS = 20000;
+
+      // ── Fallback Quotes (used when API key is not set or API fails) ──
+      const FALLBACK_QUOTES = [
+        { text: '人生没有白走的路，每一步都算数。', author: '佚名' },
+        { text: '种一棵树最好的时间是十年前，其次是现在。', author: '非洲谚语' },
+        { text: '世界以痛吻我，要我报之以歌。', author: '泰戈尔' },
+        { text: '且视他人之疑目如盏盏鬼火，大胆地去走你的夜路。', author: '史铁生' },
+        { text: '万物皆有裂痕，那是光照进来的地方。', author: '莱昂纳德·科恩' },
+        { text: '当你真心渴望某样东西时，整个宇宙都会联合起来帮助你。', author: '保罗·柯艾略' },
+        { text: '山重水复疑无路，柳暗花明又一村。', author: '陆游' },
+        { text: '不乱于心，不困于情，不畏将来，不念过往。', author: '丰子恺' },
+        { text: '没有一个冬天不可逾越，没有一个春天不会来临。', author: '佚名' },
+        { text: '星光不问赶路人，时光不负有心人。', author: '佚名' },
+      ];
+
+      // ── DOM Elements ──────────────────────────────
+      const quoteTextEl = document.getElementById('quote-text');
+      const quoteAuthorEl = document.getElementById('quote-author');
+      const quoteDisplayEl = document.getElementById('quote-display');
+      const quoteLoadingEl = document.getElementById('quote-loading');
+      const errorBannerEl = document.getElementById('error-banner');
+      const errorMsgEl = document.getElementById('error-msg');
+      const generateBtn = document.getElementById('generate-btn');
+      const generateIcon = document.getElementById('generate-icon');
+      const generateLabel = document.getElementById('generate-label');
+      const copyBtn = document.getElementById('copy-btn');
+      const copyLabel = document.getElementById('copy-label');
+      const historyListEl = document.getElementById('history-list');
+      const historyEmptyEl = document.getElementById('history-empty');
+      const clearHistoryBtn = document.getElementById('clear-history-btn');
+      const posterBtn = document.getElementById('poster-btn');
+      const posterIcon = document.getElementById('poster-icon');
+      const posterLabel = document.getElementById('poster-label');
+      const posterCanvas = document.getElementById('poster-canvas');
+      const posterQuoteEl = document.getElementById('poster-quote');
+      const posterAuthorEl = document.getElementById('poster-author');
+      const posterDateEl = document.getElementById('poster-date');
+      const toastEl = document.getElementById('toast');
+      const sourceBadgeEl = document.getElementById('source-badge');
+      const mainCard = document.getElementById('main-card');
+
+      // ── State ────────────────────────────────────
+      let currentQuote = FALLBACK_QUOTES[0];
+      let history = [];
+      let isAnimating = false;
+      let isGenerating = false;
+      let toastTimer = null;
+      let errorTimer = null;
+      let abortController = null;
+
+      // ── Helpers ──────────────────────────────────
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function getRelativeTime(timestamp) {
+        const diff = Date.now() - timestamp;
+        const mins = Math.floor(diff / 60000);
+        const hours = Math.floor(diff / 3600000);
+        const days = Math.floor(diff / 86400000);
+        if (mins < 1) return '刚刚';
+        if (mins < 60) return `${mins}分钟前`;
+        if (hours < 24) return `${hours}小时前`;
+        if (days < 7) return `${days}天前`;
+        return '更早';
+      }
+
+      function isApiKeySet() {
+        return API_KEY && API_KEY.trim().startsWith('sk-');
+      }
+
+      // ── Init ─────────────────────────────────────
+      function init() {
+        loadHistory();
+        renderHistory();
+        const saved = sessionStorage.getItem('lastQuoteState');
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed.text && parsed.author) {
+              currentQuote = parsed;
+              setSourceBadge(parsed.source || 'local');
+            }
+          } catch { /* ignore */ }
+        }
+        renderQuote();
+      }
+
+      // ── Quote Rendering ──────────────────────────
+      function renderQuote() {
+        quoteTextEl.textContent = currentQuote.text;
+        quoteAuthorEl.textContent = `—— ${currentQuote.author}`;
+      }
+
+      function animateQuoteSwitch() {
+        if (isAnimating) return;
+        isAnimating = true;
+
+        quoteDisplayEl.style.opacity = '0';
+        quoteDisplayEl.style.transform = 'translateY(12px) scale(0.96)';
+        quoteDisplayEl.style.transition = 'all 0.25s ease-in';
+
+        setTimeout(() => {
+          renderQuote();
+          quoteDisplayEl.style.opacity = '1';
+          quoteDisplayEl.style.transform = 'translateY(0) scale(1)';
+          quoteDisplayEl.style.transition = 'all 0.45s cubic-bezier(0.16, 1, 0.3, 1)';
+
+          setTimeout(() => {
+            isAnimating = false;
+          }, 450);
+        }, 250);
+      }
+
+      // ── Loading & Error UI ───────────────────────
+      function setLoadingState(loading) {
+        isGenerating = loading;
+        if (loading) {
+          generateBtn.classList.add('btn-disabled');
+          generateIcon.textContent = '🧙‍♂️';
+          generateLabel.textContent = '正在思考...';
+          quoteLoadingEl.classList.remove('hidden');
+          hideError();
+        } else {
+          generateBtn.classList.remove('btn-disabled');
+          generateIcon.textContent = '🔮';
+          generateLabel.textContent = '获取灵感';
+          quoteLoadingEl.classList.add('hidden');
+        }
+      }
+
+      function showError(message) {
+        if (errorTimer) clearTimeout(errorTimer);
+        errorMsgEl.textContent = message;
+        errorBannerEl.classList.remove('hidden');
+        // Re-trigger shake animation
+        errorBannerEl.classList.remove('animate-shake');
+        void errorBannerEl.offsetWidth; // force reflow
+        errorBannerEl.classList.add('animate-shake');
+
+        // Auto-dismiss after 6 seconds
+        errorTimer = setTimeout(hideError, 6000);
+      }
+
+      function hideError() {
+        errorBannerEl.classList.add('hidden');
+        if (errorTimer) clearTimeout(errorTimer);
+      }
+
+      // ── Topic Pool for diversity ──────────────────
+      const TOPICS = [
+        '在逆境中保持勇气',
+        '珍惜当下的每一刻',
+        '创造力的源泉是什么',
+        '如何面对人生选择',
+        '坚持与放弃的智慧',
+        '孤独如何让人成长',
+        '相信自己的直觉',
+        '感恩平凡的日子',
+        '突破舒适圈的决心',
+        '接纳不完美的自己',
+        '热爱可抵岁月漫长',
+        '沉默中的力量',
+      ];
+
+      // ── API: Call Qwen ───────────────────────────
+      async function fetchFromQwen() {
+        abortController = new AbortController();
+        const timeoutId = setTimeout(() => abortController.abort(), API_TIMEOUT_MS);
+
+        // Randomize the topic and seed for each request
+        const randomTopic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+        const randomSeed = Math.random().toString(36).slice(2, 10);
+        const currentQuoteText = currentQuote ? currentQuote.text : '';
+
+        try {
+          const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'qwen-turbo',
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    '你是一位富有哲理的智者，擅长创作原创的、不落俗套的中文金句。' +
+                    '你的每一句灵感都应当独特、深刻且有画面感，不要使用网络流行语或耳熟能详的鸡汤。' +
+                    '请以 JSON 格式返回：{"quote": "...", "author": "..."}。' +
+                    '作者署名可以是真实名人、虚构哲人、或佚名，请根据句子风格选择合适的署名。' +
+                    '只返回 JSON，不要任何额外说明。'
+                },
+                {
+                  role: 'user',
+                  content: `今天的灵感主题：「${randomTopic}」。请创作一句全新的、你从未说过的话。请确保不要输出这句话：「${currentQuoteText}」。(seed: ${randomSeed})`
+                }
+              ],
+              temperature: 1.5,
+              top_p: 0.95,
+              max_tokens: 300,
+            }),
+            signal: abortController.signal,
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!response.ok) {
+            const errBody = await response.text().catch(() => '');
+            if (response.status === 401 || response.status === 403) {
+              throw new Error('API Key 无效，请检查 DashScope Key 是否正确');
+            }
+            if (response.status === 429) {
+              throw new Error('API 调用频率过高，请稍后再试');
+            }
+            throw new Error(`API 请求失败 (${response.status}): ${errBody.slice(0, 80)}`);
+          }
+
+          const data = await response.json();
+          const content = data?.choices?.[0]?.message?.content;
+          if (!content) {
+            throw new Error('AI 返回内容为空，请重试');
+          }
+
+          // Parse the JSON string from AI response
+          const parsed = parseAIResponse(content);
+          if (!parsed) {
+            throw new Error('无法解析 AI 返回的 JSON 格式');
+          }
+
+          return parsed;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (err.name === 'AbortError') {
+            throw new Error('请求超时，请检查网络后重试');
+          }
+          throw err;
+        }
+      }
+
+      function parseAIResponse(content) {
+        // Try to extract JSON from the response (handles markdown code blocks, extra text, etc.)
+        let jsonStr = content.trim();
+
+        // Remove markdown code fences if present
+        const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (fenceMatch) {
+          jsonStr = fenceMatch[1].trim();
+        }
+
+        // Try to find JSON object in the string
+        const braceMatch = jsonStr.match(/\{[\s\S]*\}/);
+        if (braceMatch) {
+          jsonStr = braceMatch[0];
+        }
+
+        try {
+          const parsed = JSON.parse(jsonStr);
+          if (parsed.quote && parsed.author) {
+            return {
+              text: String(parsed.quote).trim(),
+              author: String(parsed.author).trim(),
+            };
+          }
+        } catch {
+          // JSON parse failed, try manual extraction
+          const quoteMatch = content.match(/["']quote["']\s*:\s*["'](.+?)["']/);
+          const authorMatch = content.match(/["']author["']\s*:\s*["'](.+?)["']/);
+          if (quoteMatch && authorMatch) {
+            return {
+              text: quoteMatch[1].trim(),
+              author: authorMatch[1].trim(),
+            };
+          }
+        }
+        return null;
+      }
+
+      // ── Source Badge ─────────────────────────────
+      function setSourceBadge(source) {
+        if (source === 'ai') {
+          sourceBadgeEl.textContent = 'AI 生成';
+          sourceBadgeEl.className =
+            'absolute -top-1 right-0 text-xs font-medium px-2 py-0.5 rounded-full ' +
+            'bg-purple-400/25 text-purple-200 border border-purple-400/40';
+          sourceBadgeEl.title = '由通义千问实时生成';
+        } else {
+          sourceBadgeEl.textContent = '本地精选';
+          sourceBadgeEl.className =
+            'absolute -top-1 right-0 text-xs font-medium px-2 py-0.5 rounded-full ' +
+            'bg-white/15 text-white/60 border border-white/20';
+          sourceBadgeEl.title = '本地预设金句';
+        }
+      }
+
+      // ── Generate New Quote ───────────────────────
+      async function generateNewQuote() {
+        if (isAnimating || isGenerating) return;
+        hideError();
+        setLoadingState(true);
+
+        try {
+          let newQuote;
+          let source = 'local';
+
+          if (isApiKeySet()) {
+            console.log('[灵感卡片] API Key 已检测到，开始调用 Qwen API...');
+            try {
+              newQuote = await fetchFromQwen();
+              source = 'ai';
+              console.log('[灵感卡片] API 返回成功:', newQuote);
+            } catch (apiErr) {
+              console.warn('[灵感卡片] API 调用失败，自动降级到本地金句:', apiErr.message);
+              // Auto-fallback: pick random from local quotes
+              let newIndex;
+              do {
+                newIndex = Math.floor(Math.random() * FALLBACK_QUOTES.length);
+              } while (
+                FALLBACK_QUOTES.length > 1 &&
+                FALLBACK_QUOTES[newIndex].text === currentQuote.text
+              );
+              newQuote = { ...FALLBACK_QUOTES[newIndex], _fallback: true };
+              // Show a brief warning that auto-dismisses
+              showError('AI 生成失败，已切换为本地金句');
+            }
+          } else {
+            console.log('[灵感卡片] 未配置 API Key，使用本地金句');
+            let newIndex;
+            do {
+              newIndex = Math.floor(Math.random() * FALLBACK_QUOTES.length);
+            } while (
+              FALLBACK_QUOTES.length > 1 &&
+              FALLBACK_QUOTES[newIndex].text === currentQuote.text
+            );
+            newQuote = { ...FALLBACK_QUOTES[newIndex] };
+          }
+
+          currentQuote = newQuote;
+          setSourceBadge(source);
+          sessionStorage.setItem('lastQuoteState', JSON.stringify({ ...newQuote, source }));
+          addToHistory(newQuote);
+          setLoadingState(false);
+          animateQuoteSwitch();
+
+          generateBtn.classList.add('animate-bounce-gentle');
+          setTimeout(() => generateBtn.classList.remove('animate-bounce-gentle'), 600);
+        } catch (err) {
+          // Catch-all: should not normally reach here, but just in case
+          console.error('[灵感卡片] 未预期的错误:', err);
+          setLoadingState(false);
+          showError(err.message || '生成失败，请重试');
+        }
+      }
+
+      // ── Copy to Clipboard ────────────────────────
+      async function copyQuote() {
+        try {
+          const copyText = `「${currentQuote.text}」—— ${currentQuote.author}`;
+          await navigator.clipboard.writeText(copyText);
+
+          copyLabel.textContent = '已复制';
+          copyBtn.style.background = 'rgba(52, 211, 153, 0.3)';
+          copyBtn.style.borderColor = 'rgba(52, 211, 153, 0.5)';
+          showToast();
+
+          setTimeout(() => {
+            copyLabel.textContent = '复制文本';
+            copyBtn.style.background = '';
+            copyBtn.style.borderColor = '';
+          }, 1800);
+        } catch {
+          const textarea = document.createElement('textarea');
+          textarea.value = `「${currentQuote.text}」—— ${currentQuote.author}`;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+
+          copyLabel.textContent = '已复制';
+          showToast();
+          setTimeout(() => { copyLabel.textContent = '复制文本'; }, 1800);
+        }
+      }
+
+      // ── Generate Poster & Download ───────────────
+      async function generatePoster() {
+        // Prevent double-click
+        if (posterBtn.classList.contains('btn-disabled')) return;
+
+        // Loading state
+        posterBtn.classList.add('btn-disabled');
+        posterIcon.textContent = '⏳';
+        posterLabel.textContent = '生成中...';
+
+        try {
+          // Populate the hidden poster element with current quote
+          posterQuoteEl.textContent = currentQuote.text;
+          posterAuthorEl.textContent = `—— ${currentQuote.author}`;
+
+          const now = new Date();
+          posterDateEl.textContent =
+            `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+
+          // Render the hidden element to a canvas
+          const canvas = await html2canvas(posterCanvas, {
+            scale: 2,          // 2x for retina sharpness
+            useCORS: true,
+            backgroundColor: null,
+          });
+
+          // Trigger download
+          const link = document.createElement('a');
+          link.download = 'inspiration_card.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+
+          // Success feedback
+          posterIcon.textContent = '✅';
+          posterLabel.textContent = '海报已保存';
+          posterBtn.style.background = 'rgba(52, 211, 153, 0.25)';
+          posterBtn.style.borderColor = 'rgba(52, 211, 153, 0.5)';
+
+          setTimeout(() => {
+            posterBtn.classList.remove('btn-disabled');
+            posterIcon.textContent = '📸';
+            posterLabel.textContent = '生成海报下载';
+            posterBtn.style.background = '';
+            posterBtn.style.borderColor = '';
+          }, 2000);
+        } catch (err) {
+          console.error('[灵感卡片] 海报生成失败:', err);
+          posterBtn.classList.remove('btn-disabled');
+          posterIcon.textContent = '📸';
+          posterLabel.textContent = '生成海报下载';
+          showError('海报生成失败，请重试');
+        }
+      }
+
+      // ── Toast ────────────────────────────────────
+      function showToast() {
+        if (toastTimer) clearTimeout(toastTimer);
+
+        toastEl.classList.remove('animate-toast-out');
+        toastEl.classList.add('animate-toast-in');
+        toastEl.style.opacity = '1';
+        toastEl.style.pointerEvents = 'auto';
+
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('animate-toast-in');
+          toastEl.classList.add('animate-toast-out');
+          toastEl.style.opacity = '0';
+          toastEl.style.pointerEvents = 'none';
+        }, 1800);
+      }
+
+      // ── History Management ───────────────────────
+      function addToHistory(quote) {
+        history = history.filter(
+          (h) => !(h.text === quote.text && h.author === quote.author)
+        );
+        history.unshift({ ...quote, timestamp: Date.now() });
+        if (history.length > 5) history = history.slice(0, 5);
+        saveHistory();
+        renderHistory();
+      }
+
+      function loadHistory() {
+        try {
+          const stored = localStorage.getItem('inspiration-history');
+          history = stored ? JSON.parse(stored) : [];
+        } catch {
+          history = [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem('inspiration-history', JSON.stringify(history));
+        } catch { /* storage full */ }
+      }
+
+      function clearHistory() {
+        history = [];
+        saveHistory();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        historyListEl.innerHTML = '';
+
+        if (history.length === 0) {
+          historyEmptyEl.style.display = 'block';
+          clearHistoryBtn.style.opacity = '0';
+          clearHistoryBtn.style.pointerEvents = 'none';
+          return;
+        }
+
+        historyEmptyEl.style.display = 'none';
+        clearHistoryBtn.style.opacity = '1';
+        clearHistoryBtn.style.pointerEvents = 'auto';
+
+        history.forEach((item, index) => {
+          const div = document.createElement('div');
+          div.className =
+            'history-item rounded-xl px-4 py-3 cursor-pointer ' +
+            'transition-all duration-300 ease-out ' +
+            'hover:bg-white/20 hover:scale-[1.02]';
+          div.style.animationDelay = `${index * 60}ms`;
+          div.classList.add('animate-slideUp');
+
+          div.innerHTML = `
+            <p class="text-white/90 text-sm font-medium leading-relaxed line-clamp-2">
+              ${escapeHtml(item.text)}
+            </p>
+            <div class="flex items-center justify-between mt-1.5">
+              <p class="text-white/50 text-xs">—— ${escapeHtml(item.author)}</p>
+              <p class="text-white/30 text-xs">${getRelativeTime(item.timestamp)}</p>
+            </div>
+          `;
+
+          div.addEventListener('click', () => recallFromHistory(item, index));
+          historyListEl.appendChild(div);
+        });
+      }
+
+      function recallFromHistory(item, index) {
+        if (isAnimating || isGenerating) return;
+        hideError();
+        currentQuote = item;
+        setSourceBadge(item.source || 'local');
+        sessionStorage.setItem('lastQuoteState', JSON.stringify({ ...item, source: item.source || 'local' }));
+        animateQuoteSwitch();
+
+        // Move clicked item to top of history
+        history.splice(index, 1);
+        history.unshift({ ...item, timestamp: Date.now() });
+        saveHistory();
+        renderHistory();
+      }
+
+      // ── Floating Particles ───────────────────────
+      function createParticles() {
+        const container = document.getElementById('particles');
+        const colors = [
+          'rgba(255,255,255,0.4)',
+          'rgba(255,255,255,0.25)',
+          'rgba(255,255,255,0.18)',
+        ];
+
+        for (let i = 0; i < 18; i++) {
+          const particle = document.createElement('div');
+          particle.className = 'particle';
+
+          const size = Math.random() * 6 + 3;
+          const left = Math.random() * 100;
+          const delay = Math.random() * 12;
+          const duration = Math.random() * 10 + 10;
+          const color = colors[Math.floor(Math.random() * colors.length)];
+
+          particle.style.cssText = `
+            width: ${size}px;
+            height: ${size}px;
+            bottom: -20px;
+            left: ${left}%;
+            background: ${color};
+            animation-delay: ${delay}s;
+            animation-duration: ${duration}s;
+          `;
+
+          container.appendChild(particle);
+        }
+      }
+
+      // ── Event Listeners ──────────────────────────
+      generateBtn.addEventListener('click', generateNewQuote);
+      copyBtn.addEventListener('click', copyQuote);
+      posterBtn.addEventListener('click', generatePoster);
+      clearHistoryBtn.addEventListener('click', clearHistory);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === ' ' && !e.target.closest('button') && !e.target.closest('input')) {
+          e.preventDefault();
+          generateNewQuote();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'c' && !window.getSelection()?.toString()) {
+          copyQuote();
+        }
+      });
+
+      // ── Bootstrap ────────────────────────────────
+      createParticles();
+      init();
+    })();
+  </script>
+</body>
+</html>
